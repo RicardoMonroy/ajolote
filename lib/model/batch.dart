@@ -53,7 +53,12 @@ EditDoc transferDoc(EditDoc from, Size fromSrc, Size toSrc, BatchParts parts, {i
         for (final l in from.layers)
           l.copyWith(
             rect: Rect.fromCenter(
-              center: b.topLeft + Offset((l.rect.center.dx - a.left) / a.width * b.width, (l.rect.center.dy - a.top) / a.height * b.height),
+              center:
+                  b.topLeft +
+                  Offset(
+                    (l.rect.center.dx - a.left) / a.width * b.width,
+                    (l.rect.center.dy - a.top) / a.height * b.height,
+                  ),
               width: l.rect.width * k,
               height: l.rect.height * k,
             ),

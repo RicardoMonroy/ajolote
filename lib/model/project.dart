@@ -29,7 +29,10 @@ Uint8List encodeProject(
   // Extension only matters to humans unzipping it; the decoder sniffs the format.
   if (background != null) archive.add(ArchiveFile.bytes('background.img', background));
   // Only pictures still used by a layer.
-  for (final a in {for (final l in doc.layers) if (l.kind == LayerKind.image) l.asset}) {
+  for (final a in {
+    for (final l in doc.layers)
+      if (l.kind == LayerKind.image) l.asset,
+  }) {
     if (images[a] case final b?) archive.add(ArchiveFile.bytes('images/$a', b));
   }
   return ZipEncoder().encodeBytes(archive);

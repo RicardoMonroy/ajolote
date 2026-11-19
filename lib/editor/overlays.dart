@@ -530,7 +530,10 @@ class _BrushOverlayState extends State<BrushOverlay> {
       onPanStart: (d) => _start(d.localPosition),
       onPanUpdate: (d) => _move(d.localPosition),
       onPanEnd: (_) => widget.onEnd(_pts),
-      child: CustomPaint(painter: _RingPainter(_cursor, widget.radius, widget.viewScale), child: const SizedBox.expand()),
+      child: CustomPaint(
+        painter: _RingPainter(_cursor, widget.radius, widget.viewScale),
+        child: const SizedBox.expand(),
+      ),
     ),
   );
 }

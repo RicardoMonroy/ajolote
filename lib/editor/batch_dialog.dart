@@ -193,10 +193,7 @@ class _BatchDialogState extends State<BatchDialog> {
     final n = widget.photos.length;
     return AlertDialog(
       title: Text('Procesar $n fotos'),
-      content: SizedBox(
-        width: 460,
-        child: _running || _done ? _progress(t, n) : _form(t),
-      ),
+      content: SizedBox(width: 460, child: _running || _done ? _progress(t, n) : _form(t)),
       actions: [
         if (_running)
           TextButton(

@@ -1,0 +1,22 @@
+<!-- Monochrome mark (Android 13+ themed icon): silhouette with eyes and smile cut out. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1024 1024">
+  <mask id="face">
+    <rect width="1024" height="1024" fill="#fff"/>
+    <circle cx="420" cy="545" r="30" fill="#000"/>
+    <circle cx="604" cy="545" r="30" fill="#000"/>
+    <path d="M452 628 Q512 672 572 628" fill="none" stroke="#000" stroke-width="16" stroke-linecap="round"/>
+  </mask>
+  <g fill="#fff" mask="url(#face)">
+    <g transform="translate(330 470)">
+      <path id="blade" d="M0 -34 C-90 -60 -200 -40 -250 0 C-200 40 -90 60 0 34 Z" transform="rotate(30)"/>
+      <use href="#blade" transform="rotate(-30)"/>
+      <use href="#blade" transform="rotate(-62)"/>
+    </g>
+    <g transform="translate(694 470) scale(-1 1)">
+      <use href="#blade"/>
+      <use href="#blade" transform="rotate(-30)"/>
+      <use href="#blade" transform="rotate(-62)"/>
+    </g>
+    <ellipse cx="512" cy="560" rx="250" ry="205"/>
+  </g>
+</svg>

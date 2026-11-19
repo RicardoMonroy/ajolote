@@ -88,7 +88,7 @@ class EditPanel extends StatelessWidget {
                           padding: EdgeInsets.zero,
                           constraints: const BoxConstraints.tightFor(width: 36, height: 40),
                           isSelected: t == tool,
-                          icon: Icon(icon),
+                          icon: _badged(context, Icon(icon), c.edited(t)),
                           onPressed: () => c.setTool(t),
                         ),
                     ],
@@ -106,11 +106,12 @@ class EditPanel extends StatelessWidget {
     final scheme = Theme.of(context).colorScheme;
     // Share the panel's width (bottom on phones, side on tablets); scroll only when very narrow.
     return LayoutBuilder(
-      builder: (context, box) => _simpleButtons(scheme, tool, math.max(60.0, box.maxWidth / _simpleTools.length)),
+      builder: (context, box) =>
+          _simpleButtons(context, scheme, tool, math.max(60.0, box.maxWidth / _simpleTools.length)),
     );
   }
 
-  Widget _simpleButtons(ColorScheme scheme, EditTool tool, double w) {
+  Widget _simpleButtons(BuildContext context, ColorScheme scheme, EditTool tool, double w) {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
       child: Row(
@@ -124,7 +125,7 @@ class EditPanel extends StatelessWidget {
                 child: Column(
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    Icon(icon, color: t == tool ? scheme.primary : null),
+                    _badged(context, Icon(icon, color: t == tool ? scheme.primary : null), c.edited(t)),
                     const SizedBox(height: 4),
                     Text(
                       label,
@@ -167,6 +168,25 @@ class EditPanel extends StatelessWidget {
     );
   }
 
+  /// Small dot under the icon: this tool has changes (a shape, not just a colour, so it reads without colour).
+  Widget _badged(BuildContext context, Widget icon, bool edited) => Badge(
+    isLabelVisible: edited,
+    smallSize: 7,
+    alignment: AlignmentDirectional.bottomEnd,
+    backgroundColor: Theme.of(context).colorScheme.secondary,
+    child: icon,
+  );
+
+  /// Clears colour adjustments only (crop, text and drawings stay).
+  Widget _resetAdjust() => Align(
+    alignment: AlignmentDirectional.centerEnd,
+    child: TextButton.icon(
+      onPressed: c.doc.adjust.isEmpty ? null : () => c.set(c.doc.copyWith(adjust: const {})),
+      icon: const Icon(Icons.restart_alt),
+      label: const Text('Restablecer ajustes'),
+    ),
+  );
+
   List<Widget> _adjust() => simpleUi
       ? [
           // Filters first: one tap gives a look; sliders fine-tune it.
@@ -189,8 +209,10 @@ class EditPanel extends StatelessWidget {
           const SizedBox(height: 8),
           for (final (key, label) in adjustments)
             if (_simpleAdjust.contains(key)) _slider(key, label),
+          _resetAdjust(),
         ]
       : [
+          _resetAdjust(),
           for (final (key, label) in adjustments) _slider(key, label, min: key == 'sharpen' ? 0 : -1),
           _slider(vignetteKey, 'Viñeta'),
         ];

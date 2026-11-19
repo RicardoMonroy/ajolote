@@ -398,4 +398,47 @@ void main() {
     await tester.tap(find.text('Cancelar'));
     await tester.pump(const Duration(milliseconds: 300));
   });
+
+  testWidgets('Compare: hold backslash or the button shows the original; edited tools get a dot', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('ajolote_cmp');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final png = await encodeImage(rgba: Uint8List(32 * 32 * 4), width: 32, height: 32, format: 'png', quality: 90);
+    File(p.join(dir.path, 'c.png')).writeAsBytesSync(png);
+
+    Future<void> waitFor(Finder f) async {
+      for (var i = 0; i < 150 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(f, findsWidgets);
+    }
+
+    await tester.pumpWidget(App(openPath: p.join(dir.path, 'c.png')));
+    await waitFor(find.byType(InteractiveViewer));
+    expect(find.byIcon(Icons.compare), findsNothing, reason: 'nothing to compare yet');
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await waitFor(find.text('Exposición'));
+    Badge badge(String tooltip) =>
+        tester.widget<Badge>(find.descendant(of: find.byTooltip(tooltip), matching: find.byType(Badge)));
+    expect(badge('Ajustes').isLabelVisible, isFalse);
+    await tester.tap(find.byTooltip('Filtros'));
+    await tester.pump();
+    await tester.tap(find.text('Vívido'));
+    await tester.pump();
+    expect(badge('Ajustes').isLabelVisible, isTrue);
+    expect(badge('Recortar').isLabelVisible, isFalse);
+
+    await tester.sendKeyDownEvent(LogicalKeyboardKey.backslash);
+    await tester.pump();
+    expect(find.widgetWithText(Chip, 'Original'), findsOneWidget);
+    await tester.sendKeyUpEvent(LogicalKeyboardKey.backslash);
+    await tester.pump();
+    expect(find.widgetWithText(Chip, 'Original'), findsNothing);
+
+    final g = await tester.startGesture(tester.getCenter(find.byIcon(Icons.compare)));
+    await tester.pump();
+    expect(find.widgetWithText(Chip, 'Original'), findsOneWidget);
+    await g.up();
+    await tester.pump();
+    expect(find.widgetWithText(Chip, 'Original'), findsNothing);
+  });
 }

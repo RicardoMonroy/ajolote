@@ -1,0 +1,7 @@
+<!-- App icon: mark on a graphite rounded square with a water-green ring. -->
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1024 1024">
+  <rect x="32" y="32" width="960" height="960" rx="220" fill="#1E1E24"/>
+  <circle cx="512" cy="512" r="400" fill="#163B3A"/>
+  <circle cx="512" cy="512" r="400" fill="none" stroke="#2EC4B6" stroke-width="20"/>
+  <image href="axolotl.svg" x="132" y="96" width="760" height="760"/>
+</svg>

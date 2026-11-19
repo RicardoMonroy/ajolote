@@ -251,7 +251,9 @@ class MaskStroke {
   Map<String, Object> toJson() => {
     'keep': keep,
     'radius': radius,
-    'points': [for (final p in points) ...[p.dx, p.dy]],
+    'points': [
+      for (final p in points) ...[p.dx, p.dy],
+    ],
   };
 
   factory MaskStroke.fromJson(Map<String, dynamic> j) {

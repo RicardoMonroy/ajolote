@@ -20,6 +20,9 @@ import '../model/photo.dart';
 import '../model/project.dart';
 import '../src/rust/api/imaging.dart' as rs;
 
+/// Keep in sync with `version:` in pubspec.yaml.
+const appVersion = '0.1.0';
+
 /// Decoded photo ready to show, edit and save.
 class LoadedPhoto {
   LoadedPhoto(this.image, this.bytes, this.originalName, this.info, this.fileSize);
@@ -83,6 +86,7 @@ class _ViewerPageState extends State<ViewerPage> {
   EditorController? _ed;
   bool _editing = false;
   bool _loading = false;
+  bool _original = false; // held: show the photo without colour edits, drawings or cutout
   late EditTool? _pendingTool = widget.startTool;
   bool _fitMode = true;
   bool _showInfo = false;
@@ -258,6 +262,23 @@ class _ViewerPageState extends State<ViewerPage> {
     if (await _confirmDiscard()) SystemNavigator.pop();
   }
 
+  void _about() => showAboutDialog(
+    context: context,
+    applicationName: 'Ajolote',
+    applicationVersion: appVersion,
+    applicationIcon: Image.asset('assets/brand/icon_256.png', width: 64, height: 64),
+    applicationLegalese: '© 2026 Ricardo Monroy · Licencia MIT',
+    children: const [
+      SizedBox(height: 16),
+      Text('Edita, transforma, regenera.'),
+      SizedBox(height: 12),
+      Text(
+        'Editor de fotos libre y sin conexión: tus fotos nunca salen de tu equipo. '
+        'Quitar fondo usa BiRefNet (MIT) sobre ONNX Runtime (MIT).',
+      ),
+    ],
+  );
+
   void _toast(String msg) => ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 
   // ---------- zoom ----------
@@ -432,7 +453,16 @@ class _ViewerPageState extends State<ViewerPage> {
   };
 
   /// Global handler: works wherever focus is (focus can fall back to the root scope).
+  void _setOriginal(bool v) {
+    if (_original != v && _ed != null) setState(() => _original = v);
+  }
+
   bool _onKey(KeyEvent e) {
+    // Hold \ to see the original (Lightroom's key); needs key-up too.
+    if (e.logicalKey == LogicalKeyboardKey.backslash && widget.active && !_typing) {
+      _setOriginal(e is! KeyUpEvent);
+      return true;
+    }
     if (!widget.active || e is KeyUpEvent || _typing || !(ModalRoute.of(context)?.isCurrent ?? true)) return false;
     for (final MapEntry(key: activator, value: action) in _shortcuts.entries) {
       if (activator.accepts(e, HardwareKeyboard.instance)) {
@@ -482,7 +512,8 @@ class _ViewerPageState extends State<ViewerPage> {
                 ],
               ),
             ),
-            if (_chrome && _photos.length > 1) _thumbStrip(),
+            // Phones: the strip would squeeze the photo while editing.
+            if (_chrome && _photos.length > 1 && !(simpleUi && _editing)) _thumbStrip(),
           ],
         ),
       ),
@@ -506,6 +537,18 @@ class _ViewerPageState extends State<ViewerPage> {
           icon: const Icon(Icons.redo),
           onPressed: ed != null && ed.history.canRedo ? ed.redo : null,
         ),
+        if (ed != null && ed.history.dirty)
+          Listener(
+            onPointerDown: (_) => _setOriginal(true),
+            onPointerUp: (_) => _setOriginal(false),
+            onPointerCancel: (_) => _setOriginal(false),
+            child: IconButton(
+              tooltip: 'Mantén presionado para ver el original (\\)',
+              isSelected: _original,
+              icon: const Icon(Icons.compare),
+              onPressed: () {},
+            ),
+          ),
         IconButton(
           tooltip: 'Editar (E)',
           isSelected: _editing,
@@ -565,6 +608,7 @@ class _ViewerPageState extends State<ViewerPage> {
             icon: const Icon(Icons.fullscreen),
             onPressed: hasPhoto ? _toggleChrome : null,
           ),
+        IconButton(tooltip: 'Acerca de Ajolote', icon: const Icon(Icons.help_outline), onPressed: _about),
       ],
     );
   }
@@ -586,6 +630,12 @@ class _ViewerPageState extends State<ViewerPage> {
                 onDoubleTap: () => _fitMode ? _actualSize() : _fit(),
                 // Android: tap the photo to hide/show the bars (gallery style); not while editing.
                 onTap: simpleUi && !_editing ? _toggleChrome : null,
+                // Press and hold the photo to compare with the original (not while a drag edits it).
+                onLongPressStart: ed.cropping || ed.drawPreset != null || ed.brushing
+                    ? null
+                    : (_) => _setOriginal(true),
+                onLongPressEnd: (_) => _setOriginal(false),
+                onLongPressCancel: () => _setOriginal(false),
                 child: InteractiveViewer(
                   transformationController: _tc,
                   constrained: false,
@@ -602,7 +652,13 @@ class _ViewerPageState extends State<ViewerPage> {
                       clipBehavior: Clip.none,
                       children: [
                         Positioned.fill(
-                          child: CustomPaint(painter: _DocPainter(ed.doc, ed.sources, cropped: !ed.cropping)),
+                          child: CustomPaint(
+                            painter: _DocPainter(
+                              _original ? ed.doc.copyWith(adjust: const {}, layers: const [], cutout: null) : ed.doc,
+                              ed.sources,
+                              cropped: !ed.cropping,
+                            ),
+                          ),
                         ),
                         if (ed.cropping)
                           Positioned.fill(
@@ -645,6 +701,15 @@ class _ViewerPageState extends State<ViewerPage> {
                 ),
               ),
             ),
+            if (_original)
+              const Positioned(
+                top: 12,
+                left: 0,
+                right: 0,
+                child: Center(
+                  child: Chip(avatar: Icon(Icons.compare, size: 18), label: Text('Original')),
+                ),
+              ),
             if (_loading)
               const Positioned(
                 top: 8,
@@ -692,8 +757,15 @@ class _ViewerPageState extends State<ViewerPage> {
         if (_loading)
           const CircularProgressIndicator()
         else ...[
-          Icon(Icons.photo_outlined, size: 96, color: Theme.of(context).colorScheme.primary),
-          const SizedBox(height: 16),
+          Image.asset('assets/brand/icon_256.png', width: 128, height: 128),
+          const SizedBox(height: 12),
+          Text('Ajolote', style: Theme.of(context).textTheme.headlineMedium),
+          Text(
+            'Edita, transforma, regenera.',
+            style: Theme.of(context).textTheme.bodyMedium
+                ?.copyWith(color: Theme.of(context).colorScheme.onSurfaceVariant),
+          ),
+          const SizedBox(height: 24),
           FilledButton.icon(onPressed: _open, icon: const Icon(Icons.folder_open), label: const Text('Abrir imagen')),
           if (_fullUi) ...[
             const SizedBox(height: 8),

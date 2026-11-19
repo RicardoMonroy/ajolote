@@ -66,6 +66,12 @@ APK (unos 266 MB, incluye el modelo):
 flutter build apk --release
 ```
 
+Íconos (después de editar `assets/brand/*.svg`; requiere `rsvg-convert` y ImageMagick):
+
+```bash
+tool/make_icons.sh
+```
+
 Después de cambiar la API de Rust (`rust/src/api/`), regenerar los enlaces:
 
 ```bash

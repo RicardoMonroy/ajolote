@@ -66,6 +66,7 @@ flutter:
   # the material Icons class.
   assets:
     - assets/models/birefnet_lite_512.onnx
+    - assets/brand/icon_256.png
   shaders:
     - shaders/adjust.frag
   uses-material-design: true

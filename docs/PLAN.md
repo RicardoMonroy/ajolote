@@ -18,7 +18,8 @@ Uso personal; se comparte con amigos, familia y colegas sin fines comerciales.
 ## Identidad
 
 - Nombre: Ajolote (*āxōlōtl*, "monstruo de agua"). Se regenera, igual que la edición no destructiva siempre puede volver al original.
-- Ícono: cabeza de ajolote de frente; las 6 branquias forman las aspas del diafragma de una cámara.
+- Ícono: cabeza de ajolote de frente con 6 branquias, sobre círculo verde agua oscuro (`assets/brand/*.svg`; `tool/make_icons.sh` genera los de cada plataforma, incluido el monocromo de Android 13+).
+- Interfaz y flujos: ver `docs/DISENO.md` (investigación y decisiones).
 - Colores: rosa ajolote `#F4A6B8` (acento), verde agua `#2EC4B6` (secundario), grafito `#1E1E24` (superficies).
 - Lema: "Edita, transforma, regenera."
 

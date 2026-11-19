@@ -101,6 +101,22 @@ class EditorController extends ChangeNotifier {
   /// Size of the viewer's canvas: whole oriented image while cropping, else the (letterboxed) crop.
   Size get canvasSize => cropping ? doc.orientedSize(srcSize) : doc.frameSize(srcSize);
 
+  /// The tool has changes on this photo (shown as a dot on its button).
+  bool edited(EditTool t) {
+    final d = doc;
+    bool has(bool Function(Layer) f) => d.layers.any(f);
+    return switch (t) {
+      EditTool.adjust || EditTool.filters => d.adjust.isNotEmpty,
+      EditTool.crop => d.crop != null || d.angle != 0 || d.quarterTurns != 0 || d.flipH || d.flipV,
+      EditTool.retouch => has((l) => l.kind == LayerKind.blur || l.kind == LayerKind.pixelate),
+      EditTool.text => has((l) => l.kind == LayerKind.text),
+      EditTool.draw => has((l) => l.isShape),
+      EditTool.image => has((l) => l.kind == LayerKind.image),
+      EditTool.background => d.cutout != null,
+      EditTool.size => d.outputSize != null || d.frameAspect != null,
+    };
+  }
+
   Layer? get selected => doc.layers.where((l) => l.id == selectedId).firstOrNull;
 
   void _changed(EditDoc before) {
@@ -387,7 +403,10 @@ class EditorController extends ChangeNotifier {
     final cut = doc.cutout;
     if (cut == null || points.isEmpty) return;
     final s = MaskStroke(keep: brushKeep, radius: brushRadius, points: List.of(points));
-    set(doc.copyWith(cutout: cut.copyWith(strokes: [..._strokeBase, s])), commit: commit);
+    set(
+      doc.copyWith(cutout: cut.copyWith(strokes: [..._strokeBase, s])),
+      commit: commit,
+    );
   }
 
   void setBrush({bool? keep, double? size}) {
