@@ -29,6 +29,15 @@ Decisiones de interfaz basadas en una revisión de editores conocidos (Snapseed,
 | Créditos y licencias visibles | ❌ → **se agrega «Acerca de»** (MIT, BiRefNet MIT, ONNX Runtime MIT) |
 | Arrastrar y soltar (escritorio) | ✅ `desktop_drop`: abre archivos o carpetas; con Imagen abierta, los agrega como capas |
 | Compartir (Android, Windows, macOS) | ✅ `share_plus`: botón «Compartir» en Exportar; Linux no tiene hoja de compartir |
+| Stickers | ✅ 46 SVG propios en 3 categorías (Caras, Divertidos, Útiles), en Imagen (escritorio) y Stickers (Android); se rasterizan en Rust (`resvg`) a 2048 px, así que se escalan sin pixelarse |
+
+## Escritorio: disposición
+
+- **Barra superior:** nombre y «3 de 5 · ancho × alto · sin guardar» a la izquierda; acciones agrupadas en píldoras (historial, archivo, vista); **Editar** y **Guardar** con texto a la derecha, Guardar como botón principal.
+- **Zoom flotante** sobre la parte baja de la foto, en vez de ocupar la barra.
+- **Panel de edición como tarjeta** con esquinas redondeadas y un **riel vertical de herramientas con etiqueta** a la derecha (patrón de Lightroom y Photomator).
+- Sliders compactos: valor alineado a la derecha, ↺ solo cuando hay cambio, doble clic en el nombre para volver a 0.
+- En Hyprland/Sway no se dibuja la barra de título de GTK.
 
 ## Identidad
 

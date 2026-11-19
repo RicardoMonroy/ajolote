@@ -48,7 +48,7 @@ void main() {
     }
 
     await tester.pumpWidget(App(openPath: p.join(dir.path, 'a.png')));
-    await waitFor(find.textContaining('a.png  ·  1/2'));
+    await waitFor(find.textContaining('1 de 2'));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyI);
     await waitFor(find.text('3000 × 2000 px (6.0 MP)'));
@@ -60,7 +60,7 @@ void main() {
     await waitFor(find.byWidgetPredicate((w) => w is Text && RegExp(r'^\d{1,2}%$').hasMatch(w.data ?? '')));
 
     await tester.sendKeyEvent(LogicalKeyboardKey.arrowRight);
-    await waitFor(find.textContaining('b.png  ·  2/2'));
+    await waitFor(find.textContaining('2 de 2'));
     await waitFor(find.text('10 × 20 px (0.0 MP)'));
   });
 
@@ -99,7 +99,9 @@ void main() {
     await tester.sendKeyDownEvent(LogicalKeyboardKey.controlLeft);
     await tester.sendKeyEvent(LogicalKeyboardKey.keyZ);
     await tester.sendKeyUpEvent(LogicalKeyboardKey.controlLeft);
-    await waitFor(find.textContaining('x.png  ·'));
+    for (var i = 0; i < 50 && find.textContaining('x.png •').evaluate().isNotEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
     expect(find.textContaining('x.png •'), findsNothing);
     await tester.tap(find.byTooltip('Rehacer (Ctrl+Shift+Z)'));
     await waitFor(find.textContaining('x.png •'));
@@ -269,14 +271,14 @@ void main() {
     await waitFor(find.text('Abrir imagen'));
     expect(find.text('Nueva pestaña'), findsOneWidget);
     await ctrl(LogicalKeyboardKey.tab);
-    expect(find.text('t.png •'), findsOneWidget, reason: 'edits survive switching tabs');
+    expect(find.text('t.png •'), findsWidgets, reason: 'edits survive switching tabs');
 
     // Close the edited tab: asks first; cancel keeps it.
     await ctrl(LogicalKeyboardKey.keyW);
     await waitFor(find.text('¿Cerrar sin guardar?'));
     await tester.tap(find.text('Cancelar'));
     await tester.pump(const Duration(milliseconds: 300));
-    expect(find.text('t.png •'), findsOneWidget);
+    expect(find.text('t.png •'), findsWidgets);
     await ctrl(LogicalKeyboardKey.keyW);
     await waitFor(find.text('¿Cerrar sin guardar?'));
     await tester.tap(find.text('Cerrar'));
@@ -378,7 +380,7 @@ void main() {
     await waitFor(find.text('Brillo'));
     expect(find.text('Exposición'), findsNothing, reason: 'only the four simple sliders');
     expect(find.text('Blanco y negro'), findsOneWidget, reason: 'filters live in Ajustes');
-    for (final label in ['Recortar', 'Ajustes', 'Fondo', 'Dibujar', 'Texto', 'Tamaño']) {
+    for (final label in ['Recortar', 'Ajustes', 'Fondo', 'Dibujar', 'Texto', 'Stickers', 'Tamaño']) {
       expect(find.text(label), findsWidgets);
     }
     await tester.tap(find.text('Dibujar'));
@@ -386,6 +388,14 @@ void main() {
     expect(find.byTooltip('Flecha'), findsOneWidget);
     expect(find.byTooltip('Estrella'), findsNothing);
     expect(find.text('Relleno'), findsNothing);
+
+    // Stickers: built-in SVGs, one tap adds a resizable picture layer.
+    await tester.tap(find.text('Stickers'));
+    await waitFor(find.byTooltip('Sonrisa'));
+    await tester.tap(find.text('Útiles'));
+    await waitFor(find.byTooltip('Flecha'));
+    await tester.tap(find.byTooltip('Flecha'));
+    await waitFor(find.textContaining('s.png •')); // layer added (the list may be below the fold on a phone)
 
     await tester.tap(find.byTooltip('Guardar como (Ctrl+S)'));
     await waitFor(find.text('Exportar'));
@@ -478,7 +488,7 @@ void main() {
     await drop(['uno.png']);
     await waitFor(find.byType(InteractiveViewer));
     expect(find.textContaining('uno.png'), findsWidgets);
-    expect(find.textContaining('2/2'), findsOneWidget, reason: 'folder siblings in the strip, sorted');
+    expect(find.textContaining('2 de 2'), findsOneWidget, reason: 'folder siblings in the strip, sorted');
 
     await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
     await waitFor(find.text('Exposición'));

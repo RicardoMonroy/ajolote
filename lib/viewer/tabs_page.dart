@@ -128,24 +128,26 @@ class _TabsPageState extends State<TabsPage> {
     return Material(
       color: scheme.surfaceContainerLowest,
       child: SizedBox(
-        height: 36,
+        height: 40,
         child: Row(
           children: [
             Expanded(
               child: ListView(
                 scrollDirection: Axis.horizontal,
+                padding: const EdgeInsets.only(left: 8, top: 6),
                 children: [
                   for (final (i, t) in _tabs.indexed)
                     InkWell(
                       onTap: () => _select(i),
+                      borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
                       child: Container(
                         constraints: const BoxConstraints(maxWidth: 220),
-                        padding: const EdgeInsets.only(left: 12, right: 4),
+                        margin: const EdgeInsets.only(right: 2),
+                        padding: const EdgeInsets.only(left: 14, right: 4),
+                        // The active tab joins the toolbar below it.
                         decoration: BoxDecoration(
-                          color: i == _current ? scheme.surfaceContainer : null,
-                          border: Border(
-                            bottom: BorderSide(color: i == _current ? scheme.primary : Colors.transparent, width: 2),
-                          ),
+                          color: i == _current ? scheme.surface : null,
+                          borderRadius: const BorderRadius.vertical(top: Radius.circular(10)),
                         ),
                         child: Row(
                           mainAxisSize: MainAxisSize.min,

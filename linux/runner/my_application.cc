@@ -42,6 +42,11 @@ static void my_application_activate(GApplication* application) {
     }
   }
 #endif
+  // Tiling compositors (Hyprland, Sway…) draw no title bars: a GTK one would only waste space.
+  const gchar* desktop = g_getenv("XDG_CURRENT_DESKTOP");
+  if (desktop != nullptr && (g_strrstr(desktop, "Hyprland") || g_strrstr(desktop, "sway"))) {
+    use_header_bar = FALSE;
+  }
   if (use_header_bar) {
     GtkHeaderBar* header_bar = GTK_HEADER_BAR(gtk_header_bar_new());
     gtk_widget_show(GTK_WIDGET(header_bar));

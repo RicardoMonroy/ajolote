@@ -417,15 +417,15 @@ class EditorController extends ChangeNotifier {
 
   // ---------- image layers ----------
 
-  /// Adds [bytes] as a picture layer fitted in half of the crop, centred (staggered when several).
-  Future<void> addImageLayer(Uint8List bytes) async {
+  /// Adds [bytes] as a picture layer fitted in [fraction] of the crop, centred (staggered when several).
+  Future<void> addImageLayer(Uint8List bytes, {double fraction = 0.5}) async {
     final img = await _decode(bytes);
     if (_disposed) return img.dispose();
     final id = DateTime.now().microsecondsSinceEpoch.toString();
     history.images[id] = bytes;
     _images[id] = img;
     final area = doc.cropRect(srcSize);
-    final k = math.min(area.width * 0.5 / img.width, area.height * 0.5 / img.height);
+    final k = math.min(area.width * fraction / img.width, area.height * fraction / img.height);
     final n = doc.layers.where((l) => l.kind == LayerKind.image).length;
     final shift = Offset(1, 1) * (area.shortestSide * 0.04 * (n % 5));
     selectedId = id;

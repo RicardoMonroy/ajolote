@@ -523,7 +523,7 @@ class _ViewerPageState extends State<ViewerPage> {
         if (!didPop) _back();
       },
       child: Scaffold(
-        appBar: _chrome ? _toolbar(hasPhoto, narrow) : null,
+        appBar: _chrome ? (simpleUi ? _toolbar(hasPhoto, narrow) : _desktopToolbar(hasPhoto, narrow)) : null,
         body: DropTarget(
           enable: _isDesktop && widget.active,
           onDragEntered: (_) => setState(() => _dragging = true),
@@ -542,18 +542,22 @@ class _ViewerPageState extends State<ViewerPage> {
                             children: [
                               Expanded(child: hasPhoto ? _viewer() : _empty()),
                               if (_showInfo && hasPhoto && _chrome)
-                                SizedBox(
-                                  width: narrow ? 240 : 300,
-                                  child: _InfoPanel(photo: _photos[_index], loaded: _loaded!),
+                                _card(
+                                  SizedBox(
+                                    width: narrow ? 240 : 300,
+                                    child: _InfoPanel(photo: _photos[_index], loaded: _loaded!),
+                                  ),
                                 ),
                             ],
                           ),
                         ),
                         if (_editing && hasPhoto && _chrome)
-                          SizedBox(
-                            width: narrow ? null : 340,
-                            height: narrow ? (simpleUi ? 340 : 300) : null,
-                            child: EditPanel(c: _ed!),
+                          _card(
+                            SizedBox(
+                              width: narrow ? null : (simpleUi ? 340 : 380),
+                              height: narrow ? (simpleUi ? 340 : 300) : null,
+                              child: EditPanel(c: _ed!),
+                            ),
                           ),
                       ],
                     ),
@@ -601,6 +605,203 @@ class _ViewerPageState extends State<ViewerPage> {
       ),
     );
   }
+
+  /// Desktop: side panels float as rounded cards over the dark workspace; Android keeps them edge to edge.
+  Widget _card(Widget child) => simpleUi
+      ? child
+      : Padding(
+          padding: const EdgeInsets.fromLTRB(0, 8, 8, 8),
+          child: Material(
+            color: Theme.of(context).colorScheme.surfaceContainer,
+            borderRadius: BorderRadius.circular(16),
+            clipBehavior: Clip.antiAlias,
+            child: child,
+          ),
+        );
+
+  /// A pill holding related toolbar buttons.
+  Widget _group(List<Widget> children) => Container(
+    margin: const EdgeInsets.symmetric(horizontal: 4),
+    padding: const EdgeInsets.all(2),
+    decoration: BoxDecoration(
+      color: Theme.of(context).colorScheme.surfaceContainerHigh,
+      borderRadius: BorderRadius.circular(12),
+    ),
+    child: IconButtonTheme(
+      data: IconButtonThemeData(
+        style: IconButton.styleFrom(
+          visualDensity: VisualDensity.compact,
+          iconSize: 20,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        ),
+      ),
+      child: Row(mainAxisSize: MainAxisSize.min, children: children),
+    ),
+  );
+
+  /// Desktop toolbar: file name and position on the left; grouped actions; Editar and Guardar labelled.
+  PreferredSizeWidget _desktopToolbar(bool hasPhoto, bool narrow) {
+    final ed = _ed;
+    final scheme = Theme.of(context).colorScheme;
+    final t = Theme.of(context).textTheme;
+    final dirty = ed != null && ed.history.dirty;
+    final labelled = !narrow;
+    Widget labelButton({
+      required String tooltip,
+      required IconData icon,
+      required String label,
+      required VoidCallback? onPressed,
+      bool primary = false,
+      bool selected = false,
+    }) {
+      final Widget b = !labelled
+          ? (primary
+                ? IconButton.filled(icon: Icon(icon), onPressed: onPressed)
+                : IconButton(isSelected: selected, icon: Icon(icon), onPressed: onPressed))
+          : primary
+          ? FilledButton.icon(onPressed: onPressed, icon: Icon(icon, size: 18), label: Text(label))
+          : selected
+          ? FilledButton.tonalIcon(onPressed: onPressed, icon: Icon(icon, size: 18), label: Text(label))
+          : OutlinedButton.icon(onPressed: onPressed, icon: Icon(icon, size: 18), label: Text(label));
+      return Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 4),
+        child: Tooltip(message: tooltip, child: b),
+      );
+    }
+
+    return AppBar(
+      toolbarHeight: 60,
+      shape: Border(bottom: BorderSide(color: scheme.outlineVariant.withValues(alpha: 0.4))),
+      title: _photos.isEmpty
+          ? const Text('Ajolote')
+          : Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  '${_photos[_index].name}${dirty ? ' •' : ''}',
+                  overflow: TextOverflow.ellipsis,
+                  style: t.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                ),
+                Text(
+                  [
+                    if (_photos.length > 1) '${_index + 1} de ${_photos.length}',
+                    if (_loaded case final l?) '${l.info.width} × ${l.info.height}',
+                    if (dirty) 'sin guardar',
+                  ].join('  ·  '),
+                  style: t.bodySmall?.copyWith(color: scheme.onSurfaceVariant),
+                ),
+              ],
+            ),
+      actions: [
+        _group([
+          IconButton(
+            tooltip: 'Deshacer (Ctrl+Z)',
+            icon: const Icon(Icons.undo),
+            onPressed: ed != null && ed.history.canUndo ? ed.undo : null,
+          ),
+          IconButton(
+            tooltip: 'Rehacer (Ctrl+Shift+Z)',
+            icon: const Icon(Icons.redo),
+            onPressed: ed != null && ed.history.canRedo ? ed.redo : null,
+          ),
+          if (dirty)
+            Listener(
+              onPointerDown: (_) => _setOriginal(true),
+              onPointerUp: (_) => _setOriginal(false),
+              onPointerCancel: (_) => _setOriginal(false),
+              child: IconButton(
+                tooltip: 'Mantén presionado para ver el original (\\)',
+                isSelected: _original,
+                icon: const Icon(Icons.compare),
+                onPressed: () {},
+              ),
+            ),
+        ]),
+        _group([
+          IconButton(tooltip: 'Abrir (Ctrl+O)', icon: const Icon(Icons.folder_open_outlined), onPressed: _open),
+          IconButton(
+            tooltip: 'Nueva composición (Ctrl+N)',
+            icon: const Icon(Icons.dashboard_customize_outlined),
+            onPressed: _newComposition,
+          ),
+          if (_photos.length > 1)
+            IconButton(
+              tooltip: 'Procesar en lote (Ctrl+B)',
+              icon: const Icon(Icons.dynamic_feed_outlined),
+              onPressed: hasPhoto ? _batch : null,
+            ),
+        ]),
+        _group([
+          IconButton(
+            tooltip: 'Información (I)',
+            isSelected: _showInfo,
+            icon: const Icon(Icons.info_outline),
+            onPressed: hasPhoto ? () => setState(() => _showInfo = !_showInfo) : null,
+          ),
+          IconButton(
+            tooltip: 'Pantalla limpia (F)',
+            icon: const Icon(Icons.fullscreen),
+            onPressed: hasPhoto ? _toggleChrome : null,
+          ),
+          IconButton(tooltip: 'Acerca de Ajolote', icon: const Icon(Icons.help_outline), onPressed: _about),
+        ]),
+        const SizedBox(width: 8),
+        labelButton(
+          tooltip: 'Editar (E)',
+          icon: _editing ? Icons.edit : Icons.edit_outlined,
+          label: 'Editar',
+          selected: _editing,
+          onPressed: hasPhoto ? _toggleEditing : null,
+        ),
+        labelButton(
+          tooltip: 'Guardar como (Ctrl+S)',
+          icon: Icons.save_alt,
+          label: 'Guardar',
+          primary: true,
+          onPressed: hasPhoto ? _saveAs : null,
+        ),
+        const SizedBox(width: 12),
+      ],
+    );
+  }
+
+  /// Desktop: zoom controls float over the bottom of the photo.
+  Widget _zoomPill() => Positioned(
+    bottom: 12,
+    left: 0,
+    right: 0,
+    child: Center(
+      child: Material(
+        color: Theme.of(context).colorScheme.surfaceContainerHigh.withValues(alpha: 0.92),
+        elevation: 3,
+        shape: const StadiumBorder(),
+        child: Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: IconButtonTheme(
+            data: IconButtonThemeData(style: IconButton.styleFrom(visualDensity: VisualDensity.compact, iconSize: 18)),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                IconButton(tooltip: 'Alejar (−)', icon: const Icon(Icons.remove), onPressed: () => _zoomBy(0.8)),
+                SizedBox(
+                  width: 52,
+                  child: Text(
+                    '${(_scale * 100).round()}%',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontFeatures: [FontFeature.tabularFigures()]),
+                  ),
+                ),
+                IconButton(tooltip: 'Acercar (+)', icon: const Icon(Icons.add), onPressed: () => _zoomBy(1.25)),
+                const SizedBox(height: 20, child: VerticalDivider(width: 12)),
+                IconButton(tooltip: 'Ajustar (0)', icon: const Icon(Icons.fit_screen_outlined), onPressed: _fit),
+                IconButton(tooltip: 'Tamaño real (1)', icon: const Icon(Icons.crop_original), onPressed: _actualSize),
+              ],
+            ),
+          ),
+        ),
+      ),
+    ),
+  );
 
   PreferredSizeWidget _toolbar(bool hasPhoto, bool narrow) {
     final ed = _ed;
@@ -792,6 +993,7 @@ class _ViewerPageState extends State<ViewerPage> {
                   child: Chip(avatar: Icon(Icons.compare, size: 18), label: Text('Original')),
                 ),
               ),
+            if (_chrome && !simpleUi) _zoomPill(),
             if (_loading)
               const Positioned(
                 top: 8,
@@ -829,7 +1031,19 @@ class _ViewerPageState extends State<ViewerPage> {
 
   Widget _navButton(IconData icon, VoidCallback? onPressed) => Padding(
     padding: const EdgeInsets.all(8),
-    child: IconButton.filledTonal(icon: Icon(icon), onPressed: onPressed),
+    child: simpleUi
+        ? IconButton.filledTonal(icon: Icon(icon), onPressed: onPressed)
+        // Desktop: a quiet translucent circle that does not compete with the photo.
+        : IconButton(
+            style: IconButton.styleFrom(
+              shape: const CircleBorder(),
+              backgroundColor: Colors.black.withValues(alpha: 0.35),
+              foregroundColor: Colors.white,
+              disabledBackgroundColor: Colors.transparent,
+            ),
+            icon: Icon(icon),
+            onPressed: onPressed,
+          ),
   );
 
   Widget _empty() => Center(
@@ -866,7 +1080,7 @@ class _ViewerPageState extends State<ViewerPage> {
     final scheme = Theme.of(context).colorScheme;
     return Container(
       height: 84,
-      color: scheme.surfaceContainerLow,
+      color: simpleUi ? scheme.surfaceContainerLow : null,
       child: ListView.builder(
         controller: _strip,
         scrollDirection: Axis.horizontal,
@@ -888,10 +1102,10 @@ class _ViewerPageState extends State<ViewerPage> {
                 margin: const EdgeInsets.all(4),
                 decoration: BoxDecoration(
                   border: Border.all(color: i == _index ? scheme.primary : Colors.transparent, width: 2),
-                  borderRadius: BorderRadius.circular(6),
+                  borderRadius: BorderRadius.circular(10),
                 ),
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(4),
+                  borderRadius: BorderRadius.circular(8),
                   child: FutureBuilder(
                     future: future,
                     builder: (_, s) => s.hasData

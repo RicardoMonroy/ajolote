@@ -69,6 +69,9 @@ flutter:
   assets:
     - assets/models/birefnet_lite_512.onnx
     - assets/brand/icon_256.png
+    - assets/stickers/caras/
+    - assets/stickers/divertidos/
+    - assets/stickers/utiles/
   shaders:
     - shaders/adjust.frag
   uses-material-design: true

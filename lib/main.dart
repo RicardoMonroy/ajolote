@@ -4,6 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
 import 'editor/render.dart';
+import 'editor/ui_mode.dart';
 import 'model/photo.dart';
 import 'src/rust/frb_generated.dart';
 import 'viewer/tabs_page.dart';
@@ -77,7 +78,8 @@ ThemeData _theme() {
     surfaceContainer: const Color(0xFF222228),
     surfaceContainerHigh: const Color(0xFF2A2A31),
   );
-  final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(12));
+  final rounded = RoundedRectangleBorder(borderRadius: BorderRadius.circular(16));
+  final soft = RoundedRectangleBorder(borderRadius: BorderRadius.circular(10));
   return ThemeData(
     colorScheme: scheme,
     scaffoldBackgroundColor: const Color(0xFF16161B),
@@ -86,9 +88,32 @@ ThemeData _theme() {
     chipTheme: ChipThemeData(
       shape: StadiumBorder(side: BorderSide(color: scheme.outlineVariant)),
     ),
+    dividerTheme: DividerThemeData(color: scheme.outlineVariant.withValues(alpha: 0.5), space: 1),
     filledButtonTheme: FilledButtonThemeData(style: FilledButton.styleFrom(shape: const StadiumBorder())),
-    sliderTheme: const SliderThemeData(showValueIndicator: ShowValueIndicator.onDrag),
+    outlinedButtonTheme: OutlinedButtonThemeData(
+      style: OutlinedButton.styleFrom(shape: const StadiumBorder(), side: BorderSide(color: scheme.outlineVariant)),
+    ),
+    iconButtonTheme: IconButtonThemeData(style: IconButton.styleFrom(shape: soft)),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: scheme.surfaceContainerHigh,
+      border: OutlineInputBorder(borderRadius: BorderRadius.circular(10), borderSide: BorderSide.none),
+    ),
+    listTileTheme: ListTileThemeData(shape: soft, selectedTileColor: axolotlPink.withValues(alpha: 0.12)),
+    sliderTheme: SliderThemeData(
+      showValueIndicator: ShowValueIndicator.onDrag,
+      trackHeight: 4,
+      inactiveTrackColor: scheme.surfaceContainerHighest,
+      thumbShape: const RoundSliderThumbShape(enabledThumbRadius: 8),
+      overlayShape: const RoundSliderOverlayShape(overlayRadius: 16),
+      // Desktop: sliders flush with their labels; Android keeps the wide touch padding.
+      padding: simpleUi ? null : const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+    ),
     snackBarTheme: const SnackBarThemeData(behavior: SnackBarBehavior.floating),
-    tooltipTheme: const TooltipThemeData(waitDuration: Duration(milliseconds: 500)),
+    tooltipTheme: TooltipThemeData(
+      waitDuration: const Duration(milliseconds: 500),
+      decoration: BoxDecoration(color: const Color(0xFF3A3A44), borderRadius: BorderRadius.circular(8)),
+      textStyle: const TextStyle(color: Colors.white, fontSize: 12),
+    ),
   );
 }

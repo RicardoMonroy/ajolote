@@ -8,6 +8,7 @@ import 'package:flutter/services.dart';
 import '../model/edit.dart';
 import '../model/presets.dart';
 import 'editor_controller.dart';
+import 'stickers.dart';
 import 'ui_mode.dart';
 
 const _tools = [
@@ -29,6 +30,7 @@ const _simpleTools = [
   (EditTool.background, Icons.auto_fix_high, 'Fondo'),
   (EditTool.draw, Icons.draw_outlined, 'Dibujar'),
   (EditTool.text, Icons.title, 'Texto'),
+  (EditTool.image, Icons.emoji_emotions_outlined, 'Stickers'),
   (EditTool.size, Icons.photo_size_select_large, 'Tamaño'),
 ];
 
@@ -50,8 +52,23 @@ class EditPanel extends StatelessWidget {
         padding: const EdgeInsets.all(16),
         children: [
           if (!simpleUi) ...[
-            Text(tools.firstWhere((e) => e.$1 == tool).$3, style: Theme.of(context).textTheme.titleMedium),
-            const SizedBox(height: 8),
+            Row(
+              children: [
+                Expanded(
+                  child: Text(
+                    tools.firstWhere((e) => e.$1 == tool).$3,
+                    style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.w600),
+                  ),
+                ),
+                if (tool == EditTool.adjust)
+                  IconButton(
+                    tooltip: 'Restablecer ajustes',
+                    icon: const Icon(Icons.restart_alt),
+                    onPressed: c.doc.adjust.isEmpty ? null : () => c.set(c.doc.copyWith(adjust: const {})),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
           ],
           ...switch (tool) {
             EditTool.adjust => _adjust(),
@@ -70,33 +87,71 @@ class EditPanel extends StatelessWidget {
         ],
       ),
     );
-    return Material(
-      color: Theme.of(context).colorScheme.surfaceContainer,
-      child: Column(
-        children: simpleUi
-            ? [content, const Divider(height: 1), _simpleBar(context, tool)]
-            : [
-                SingleChildScrollView(
-                  scrollDirection: Axis.horizontal,
-                  padding: const EdgeInsets.all(6),
-                  child: Row(
-                    children: [
-                      for (final (t, icon, label) in tools)
-                        IconButton(
-                          tooltip: label,
-                          // All tools fit the 340 px panel.
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints.tightFor(width: 36, height: 40),
-                          isSelected: t == tool,
-                          icon: _badged(context, Icon(icon), c.edited(t)),
-                          onPressed: () => c.setTool(t),
+    if (simpleUi) {
+      return Material(
+        color: Theme.of(context).colorScheme.surfaceContainer,
+        child: Column(children: [content, const Divider(height: 1), _simpleBar(context, tool)]),
+      );
+    }
+    // Desktop: controls, then a labelled tool rail along the right edge.
+    return Row(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Expanded(child: Column(children: [content])),
+        const VerticalDivider(width: 1),
+        _rail(context, tool),
+      ],
+    );
+  }
+
+  Widget _rail(BuildContext context, EditTool tool) {
+    final scheme = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 72,
+      child: SingleChildScrollView(
+        padding: const EdgeInsets.symmetric(vertical: 8),
+        child: Column(
+          children: [
+            for (final (t, icon, label) in _tools)
+              Tooltip(
+                message: label,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(12),
+                  onTap: () => c.setTool(t),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 5),
+                    child: Column(
+                      children: [
+                        AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          width: 48,
+                          height: 30,
+                          decoration: BoxDecoration(
+                            color: t == tool ? scheme.primary.withValues(alpha: 0.18) : null,
+                            borderRadius: BorderRadius.circular(15),
+                          ),
+                          child: _badged(
+                            context,
+                            Icon(icon, size: 20, color: t == tool ? scheme.primary : scheme.onSurfaceVariant),
+                            c.edited(t),
+                          ),
                         ),
-                    ],
+                        const SizedBox(height: 3),
+                        Text(
+                          label,
+                          style: TextStyle(
+                            fontSize: 11,
+                            fontWeight: t == tool ? FontWeight.w600 : FontWeight.w400,
+                            color: t == tool ? scheme.onSurface : scheme.onSurfaceVariant,
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
                 ),
-                const Divider(height: 1),
-                content,
-              ],
+              ),
+          ],
+        ),
       ),
     );
   }
@@ -107,7 +162,7 @@ class EditPanel extends StatelessWidget {
     // Share the panel's width (bottom on phones, side on tablets); scroll only when very narrow.
     return LayoutBuilder(
       builder: (context, box) =>
-          _simpleButtons(context, scheme, tool, math.max(60.0, box.maxWidth / _simpleTools.length)),
+          _simpleButtons(context, scheme, tool, math.max(56.0, box.maxWidth / _simpleTools.length)),
     );
   }
 
@@ -142,33 +197,55 @@ class EditPanel extends StatelessWidget {
 
   Widget _slider(String key, String label, {double min = -1}) {
     final v = c.doc.value(key);
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          children: [
-            Expanded(child: Text(label)),
-            Text((v * 100).round().toString()),
-            IconButton(
-              tooltip: 'Restablecer',
-              visualDensity: VisualDensity.compact,
-              icon: const Icon(Icons.restart_alt, size: 18),
-              onPressed: v == 0 ? null : () => c.set(c.doc.withValue(key, 0)),
+    void reset() => c.set(c.doc.withValue(key, 0));
+    final slider = Slider(
+      value: v,
+      min: min,
+      max: 1,
+      onChanged: (x) => c.set(c.doc.withValue(key, x), commit: false),
+      onChangeEnd: (_) => c.commit(),
+    );
+    return Padding(
+      padding: EdgeInsets.only(bottom: simpleUi ? 0 : 14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Double-click the label to reset (as in Lightroom).
+          GestureDetector(
+            onDoubleTap: v == 0 ? null : reset,
+            child: Row(
+              children: [
+                Expanded(child: Text(label)),
+                if (v != 0)
+                  IconButton(
+                    tooltip: 'Restablecer',
+                    visualDensity: VisualDensity.compact,
+                    iconSize: 16,
+                    icon: const Icon(Icons.restart_alt),
+                    onPressed: reset,
+                  ),
+                SizedBox(
+                  width: 36,
+                  child: Builder(
+                    builder: (context) => Text(
+                      (v * 100).round().toString(),
+                      textAlign: TextAlign.end,
+                      style: TextStyle(
+                        fontFeatures: const [FontFeature.tabularFigures()],
+                        color: v == 0 ? Theme.of(context).colorScheme.onSurfaceVariant : null,
+                      ),
+                    ),
+                  ),
+                ),
+              ],
             ),
-          ],
-        ),
-        Slider(
-          value: v,
-          min: min,
-          max: 1,
-          onChanged: (x) => c.set(c.doc.withValue(key, x), commit: false),
-          onChangeEnd: (_) => c.commit(),
-        ),
-      ],
+          ),
+          slider,
+        ],
+      ),
     );
   }
 
-  /// Small dot under the icon: this tool has changes (a shape, not just a colour, so it reads without colour).
   Widget _badged(BuildContext context, Widget icon, bool edited) => Badge(
     isLabelVisible: edited,
     smallSize: 7,
@@ -212,7 +289,6 @@ class EditPanel extends StatelessWidget {
           _resetAdjust(),
         ]
       : [
-          _resetAdjust(),
           for (final (key, label) in adjustments) _slider(key, label, min: key == 'sharpen' ? 0 : -1),
           _slider(vignetteKey, 'Viñeta'),
         ];
@@ -453,10 +529,20 @@ class EditPanel extends StatelessWidget {
       }
     }
 
+    final t = Theme.of(context).textTheme;
     return [
-      OutlinedButton.icon(onPressed: pick, icon: const Icon(Icons.add), label: const Text('Añadir imagen…')),
+      StickerPicker(tile: simpleUi ? 56 : 50, onPick: (b) => c.addImageLayer(b, fraction: 0.3)),
+      const SizedBox(height: 16),
+      OutlinedButton.icon(
+        onPressed: pick,
+        icon: const Icon(Icons.add_photo_alternate_outlined),
+        label: Text(simpleUi ? 'Añadir foto' : 'Añadir imagen…'),
+      ),
       const SizedBox(height: 8),
-      const Text('Logos, sellos o fotos encima de esta. Arrástralas, gíralas y cambia su tamaño en la foto.'),
+      Text(
+        'Arrastra, gira y cambia el tamaño en la foto. Los stickers se ven nítidos a cualquier tamaño.',
+        style: t.bodySmall,
+      ),
       const SizedBox(height: 8),
       _layerList((l) => l.kind == LayerKind.image),
       if (img != null) ...[
