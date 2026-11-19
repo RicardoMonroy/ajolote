@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:ajolote/editor/render.dart';
 import 'package:ajolote/editor/ui_mode.dart';
 import 'package:ajolote/main.dart';
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
@@ -440,5 +441,68 @@ void main() {
     await g.up();
     await tester.pump();
     expect(find.widgetWithText(Chip, 'Original'), findsNothing);
+  });
+
+  testWidgets('Drop: files open (folder in the strip); with the Imagen tool they become layers', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('ajolote_drop');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final png = await encodeImage(rgba: Uint8List(16 * 16 * 4), width: 16, height: 16, format: 'png', quality: 90);
+    for (final n in ['uno.png', 'dos.png']) {
+      File(p.join(dir.path, n)).writeAsBytesSync(png);
+    }
+    File(p.join(dir.path, 'nota.txt')).writeAsStringSync('x');
+
+    Future<void> waitFor(Finder f) async {
+      for (var i = 0; i < 150 && f.evaluate().isEmpty; i++) {
+        await tester.pump(const Duration(milliseconds: 100));
+      }
+      expect(f, findsWidgets);
+    }
+
+    Future<void> drop(List<String> names) async {
+      final target = tester.widget<DropTarget>(find.byType(DropTarget).first);
+      target.onDragDone!(
+        DropDoneDetails(
+          files: [for (final n in names) DropItemFile(p.join(dir.path, n))],
+          localPosition: Offset.zero,
+          globalPosition: Offset.zero,
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 200));
+    }
+
+    await tester.pumpWidget(const App());
+    await waitFor(find.text('Abrir imagen'));
+    await drop(['nota.txt']);
+    await waitFor(find.textContaining('No hay imágenes compatibles'));
+    await drop(['uno.png']);
+    await waitFor(find.byType(InteractiveViewer));
+    expect(find.textContaining('uno.png'), findsWidgets);
+    expect(find.textContaining('2/2'), findsOneWidget, reason: 'folder siblings in the strip, sorted');
+
+    await tester.sendKeyEvent(LogicalKeyboardKey.keyE);
+    await waitFor(find.text('Exposición'));
+    await tester.tap(find.byTooltip('Imagen'));
+    await tester.pump();
+    await drop(['dos.png']);
+    await waitFor(find.widgetWithText(ListTile, 'Imagen'));
+  });
+
+  testWidgets('Share: export dialog offers Compartir where the system share sheet takes files', (tester) async {
+    final dir = Directory.systemTemp.createTempSync('ajolote_share');
+    addTearDown(() => dir.deleteSync(recursive: true));
+    final png = await encodeImage(rgba: Uint8List(16 * 16 * 4), width: 16, height: 16, format: 'png', quality: 90);
+    File(p.join(dir.path, 's.png')).writeAsBytesSync(png);
+    await tester.pumpWidget(App(openPath: p.join(dir.path, 's.png')));
+    for (var i = 0; i < 100 && find.byType(InteractiveViewer).evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    await tester.tap(find.byTooltip('Guardar como (Ctrl+S)'));
+    for (var i = 0; i < 100 && find.text('Exportar').evaluate().isEmpty; i++) {
+      await tester.pump(const Duration(milliseconds: 100));
+    }
+    expect(find.text('Compartir'), Platform.isLinux ? findsNothing : findsOneWidget);
+    await tester.tap(find.text('Cancelar'));
+    await tester.pump(const Duration(milliseconds: 300));
   });
 }

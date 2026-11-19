@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:flutter/material.dart';
@@ -53,7 +54,11 @@ const _lossy = {'jpg', 'webp', 'avif', 'pdf'};
 const _previewable = {'jpg', 'webp', 'png', 'tiff', 'bmp', 'gif', 'ico'};
 
 /// Bytes to save and their extension; [bytes] is null for a project (the caller packs it).
-typedef ExportResult = ({Uint8List? bytes, String format});
+/// [share]: send to another app (Android share sheet) instead of saving a file.
+typedef ExportResult = ({Uint8List? bytes, String format, bool share});
+
+/// The system share sheet takes files everywhere but Linux.
+bool get canShareFiles => !Platform.isLinux;
 
 Future<ui.Image> _uiImage(Uint8List rgba, int w, int h) {
   final c = Completer<ui.Image>();
@@ -378,19 +383,34 @@ class _ExportDialogState extends State<ExportDialog> {
             ),
             Padding(
               padding: const EdgeInsets.all(12),
-              child: Row(
-                mainAxisAlignment: MainAxisAlignment.end,
+              // Wraps to two lines on narrow phones instead of overflowing.
+              child: OverflowBar(
+                alignment: MainAxisAlignment.end,
+                spacing: 8,
+                overflowSpacing: 8,
+                overflowAlignment: OverflowBarAlignment.end,
                 children: [
                   TextButton(onPressed: () => Navigator.pop(context), child: const Text('Cancelar')),
-                  const SizedBox(width: 8),
+                  if (canShareFiles && _format != projectExtension)
+                    OutlinedButton.icon(
+                      icon: const Icon(Icons.share_outlined),
+                      label: const Text('Compartir'),
+                      onPressed: _busy || _bytes == null
+                          ? null
+                          : () => Navigator.pop<ExportResult>(context, (bytes: _bytes, format: _format, share: true)),
+                    ),
                   FilledButton.icon(
                     icon: const Icon(Icons.save_alt),
                     label: const Text('Guardar'),
                     onPressed: _format == projectExtension
-                        ? () => Navigator.pop<ExportResult>(context, (bytes: null, format: _format))
+                        ? () => Navigator.pop<ExportResult>(context, (bytes: null, format: _format, share: false))
                         : (_busy || _bytes == null
                               ? null
-                              : () => Navigator.pop<ExportResult>(context, (bytes: _bytes, format: _format))),
+                              : () => Navigator.pop<ExportResult>(context, (
+                                  bytes: _bytes,
+                                  format: _format,
+                                  share: false,
+                                ))),
                   ),
                 ],
               ),

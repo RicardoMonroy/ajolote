@@ -27,6 +27,8 @@ Decisiones de interfaz basadas en una revisión de editores conocidos (Snapseed,
 | 48 dp en Android | ✅ |
 | Identidad (ícono, nombre en la ventana) | ❌ ícono de Flutter, título «ajolote» → **se corrige** |
 | Créditos y licencias visibles | ❌ → **se agrega «Acerca de»** (MIT, BiRefNet MIT, ONNX Runtime MIT) |
+| Arrastrar y soltar (escritorio) | ✅ `desktop_drop`: abre archivos o carpetas; con Imagen abierta, los agrega como capas |
+| Compartir (Android, Windows, macOS) | ✅ `share_plus`: botón «Compartir» en Exportar; Linux no tiene hoja de compartir |
 
 ## Identidad
 
@@ -47,8 +49,6 @@ Decisiones de interfaz basadas en una revisión de editores conocidos (Snapseed,
 
 ## Pendiente para después (no en esta iteración)
 
-- Arrastrar y soltar archivos en la ventana (escritorio): requiere el paquete nativo `desktop_drop`.
-- Botón «Compartir» en Android (WhatsApp, etc.): requiere `share_plus`.
 - Guía breve la primera vez que se abre el editor.
 - Prueba con usuarios reales: ninguna fuente encontró un estudio formal de usabilidad comparando estos editores; las conclusiones vienen de guías de diseño, documentación de las apps y reseñas.
 

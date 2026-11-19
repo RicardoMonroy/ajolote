@@ -2,10 +2,12 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:ui' as ui;
 
+import 'package:desktop_drop/desktop_drop.dart';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path/path.dart' as p;
+import 'package:share_plus/share_plus.dart';
 
 import '../editor/batch_dialog.dart';
 import '../editor/composition_dialog.dart';
@@ -147,6 +149,37 @@ class _ViewerPageState extends State<ViewerPage> {
     final (photos, path) = files.length == 1 && _isDesktop && first != null
         ? (folderPhotos(first), first)
         : ([for (final f in files) Photo(name: f.name, path: f.path, read: f.readAsBytes)], null);
+    await _openPhotos(photos, path);
+  }
+
+  bool _dragging = false;
+
+  /// Files dropped on the window: open them (one file brings its folder), or with the Imagen
+  /// tool open, add them as picture layers. A dropped folder opens its images.
+  Future<void> _onDrop(DropDoneDetails d) async {
+    setState(() => _dragging = false);
+    final paths = <String>[
+      for (final f in d.files)
+        if (FileSystemEntity.isDirectorySync(f.path))
+          ...folderPhotos(p.join(f.path, '_')).map((ph) => ph.path!)
+        else if (isOpenablePath(f.path))
+          f.path,
+    ];
+    if (paths.isEmpty) return _toast('No hay imágenes compatibles en lo que soltaste.');
+    final ed = _ed;
+    if (_editing && ed != null && ed.tool == EditTool.image) {
+      for (final path in paths.where((x) => !isProjectName(x))) {
+        await ed.addImageLayer(await File(path).readAsBytes());
+      }
+      return;
+    }
+    final (photos, path) = paths.length == 1
+        ? (folderPhotos(paths.first), paths.first)
+        : (paths.map(Photo.file).toList(), null);
+    await _openPhotos(photos, path);
+  }
+
+  Future<void> _openPhotos(List<Photo> photos, String? path) async {
     // Never drop unsaved work: open somewhere else (a new tab) instead.
     if (dirty && widget.onOpenElsewhere != null) return widget.onOpenElsewhere!(photos, path, null);
     if (dirty && !await _confirmDiscard()) return;
@@ -372,12 +405,18 @@ class _ViewerPageState extends State<ViewerPage> {
             images: ed.history.images,
           );
       final name = '${p.basenameWithoutExtension(_photos[_index].name)}.$format';
-      final uri = await FilePicker.saveFile(
-        dialogTitle: 'Guardar como',
-        fileName: name,
-        bytes: bytes,
-        mimeType: exportMime[format] ?? 'application/octet-stream',
-      );
+      final mime = exportMime[format] ?? 'application/octet-stream';
+      if (result.share) {
+        // Sharing is not saving: the unsaved-edits marker stays.
+        await SharePlus.instance.share(
+          ShareParams(
+            files: [XFile.fromData(bytes, mimeType: mime, name: name)],
+            fileNameOverrides: [name],
+          ),
+        );
+        return;
+      }
+      final uri = await FilePicker.saveFile(dialogTitle: 'Guardar como', fileName: name, bytes: bytes, mimeType: mime);
       if (uri != null) {
         ed.history.saved = ed.doc;
         setState(() {});
@@ -485,36 +524,79 @@ class _ViewerPageState extends State<ViewerPage> {
       },
       child: Scaffold(
         appBar: _chrome ? _toolbar(hasPhoto, narrow) : null,
-        body: Column(
-          children: [
-            Expanded(
-              child: Flex(
-                direction: narrow ? Axis.vertical : Axis.horizontal,
+        body: DropTarget(
+          enable: _isDesktop && widget.active,
+          onDragEntered: (_) => setState(() => _dragging = true),
+          onDragExited: (_) => setState(() => _dragging = false),
+          onDragDone: _onDrop,
+          child: Stack(
+            children: [
+              Column(
                 children: [
                   Expanded(
-                    child: Row(
+                    child: Flex(
+                      direction: narrow ? Axis.vertical : Axis.horizontal,
                       children: [
-                        Expanded(child: hasPhoto ? _viewer() : _empty()),
-                        if (_showInfo && hasPhoto && _chrome)
+                        Expanded(
+                          child: Row(
+                            children: [
+                              Expanded(child: hasPhoto ? _viewer() : _empty()),
+                              if (_showInfo && hasPhoto && _chrome)
+                                SizedBox(
+                                  width: narrow ? 240 : 300,
+                                  child: _InfoPanel(photo: _photos[_index], loaded: _loaded!),
+                                ),
+                            ],
+                          ),
+                        ),
+                        if (_editing && hasPhoto && _chrome)
                           SizedBox(
-                            width: narrow ? 240 : 300,
-                            child: _InfoPanel(photo: _photos[_index], loaded: _loaded!),
+                            width: narrow ? null : 340,
+                            height: narrow ? (simpleUi ? 340 : 300) : null,
+                            child: EditPanel(c: _ed!),
                           ),
                       ],
                     ),
                   ),
-                  if (_editing && hasPhoto && _chrome)
-                    SizedBox(
-                      width: narrow ? null : 340,
-                      height: narrow ? (simpleUi ? 340 : 300) : null,
-                      child: EditPanel(c: _ed!),
-                    ),
+                  // Phones: the strip would squeeze the photo while editing.
+                  if (_chrome && _photos.length > 1 && !(simpleUi && _editing)) _thumbStrip(),
                 ],
               ),
-            ),
-            // Phones: the strip would squeeze the photo while editing.
-            if (_chrome && _photos.length > 1 && !(simpleUi && _editing)) _thumbStrip(),
-          ],
+              if (_dragging) Positioned.fill(child: _dropHint()),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _dropHint() {
+    final scheme = Theme.of(context).colorScheme;
+    final asLayer = _editing && _ed?.tool == EditTool.image;
+    return IgnorePointer(
+      child: Container(
+        margin: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: scheme.surface.withValues(alpha: 0.85),
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(color: scheme.primary, width: 3),
+        ),
+        child: Center(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                asLayer ? Icons.add_photo_alternate_outlined : Icons.file_download_outlined,
+                size: 64,
+                color: scheme.primary,
+              ),
+              const SizedBox(height: 12),
+              Text(
+                asLayer ? 'Suelta para añadir como imagen' : 'Suelta para abrir',
+                style: Theme.of(context).textTheme.titleLarge,
+              ),
+            ],
+          ),
         ),
       ),
     );
