@@ -1,0 +1,93 @@
+name: Compilar
+
+# Builds every platform on a version tag (v*) and attaches the results to its GitHub release.
+# Can also be run by hand from the Actions tab (artifacts only, no release).
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+env:
+  FLUTTER_VERSION: 3.47.8
+  MODEL_URL: https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model.onnx
+  MODEL_SHA256: 1cb0fb360dadd15af77c639085d77a9df67db0c64315560c3de005f676345ac2
+
+jobs:
+  build:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { target: linux, os: ubuntu-24.04 }
+          - { target: android, os: ubuntu-24.04 }
+          - { target: windows, os: windows-latest }
+          - { target: macos, os: macos-latest }
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      # The background-removal model (192 MB, MIT) is not in git.
+      - name: Modelo para quitar fondo
+        shell: bash
+        run: |
+          curl -fsSL --retry 3 -o assets/models/birefnet_lite_512.onnx "$MODEL_URL"
+          echo "$MODEL_SHA256  assets/models/birefnet_lite_512.onnx" | sha256sum -c -
+
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: ${{ env.FLUTTER_VERSION }}
+          channel: stable
+          cache: true
+      - uses: dtolnay/rust-toolchain@stable
+
+      - name: Dependencias de Linux
+        if: matrix.target == 'linux'
+        run: sudo apt-get update && sudo apt-get install -y clang cmake ninja-build pkg-config libgtk-3-dev
+      - uses: actions/setup-java@v4
+        if: matrix.target == 'android'
+        with: { distribution: temurin, java-version: '17' }
+
+      - run: flutter pub get
+      - run: flutter test
+
+      - name: Compilar
+        shell: bash
+        run: |
+          case ${{ matrix.target }} in
+            android) flutter build apk --release ;;
+            *) flutter build ${{ matrix.target }} --release ;;
+          esac
+
+      - name: Empaquetar
+        shell: bash
+        run: |
+          V=${GITHUB_REF_NAME#v}; [[ $GITHUB_REF == refs/tags/* ]] || V=dev
+          mkdir dist
+          case ${{ matrix.target }} in
+            linux) tar -czf dist/ajolote-$V-linux-x64.tar.gz -C build/linux/x64/release bundle ;;
+            android) cp build/app/outputs/flutter-apk/app-release.apk dist/ajolote-$V-android-arm64.apk ;;
+            windows) (cd build/windows/x64/runner/Release && 7z a -tzip ../../../../../dist/ajolote-$V-windows-x64.zip .) ;;
+            macos) ditto -c -k --keepParent build/macos/Build/Products/Release/Ajolote.app dist/ajolote-$V-macos-arm64.zip ;;
+          esac
+          ls -la dist
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ajolote-${{ matrix.target }}
+          path: dist/*
+          compression-level: 0
+
+  release:
+    # Publishes whatever platforms built, so one failing platform does not hold back the rest.
+    if: always() && startsWith(github.ref, 'refs/tags/v')
+    needs: build
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { path: dist, merge-multiple: true }
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*
+          generate_release_notes: true

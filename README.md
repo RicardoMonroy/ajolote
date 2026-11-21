@@ -20,6 +20,17 @@ Hecho con Flutter (interfaz) y Rust (procesamiento de imagen) vía
 
 Quitar fondo usa un modelo incluido (`assets/models/birefnet_lite_512.onnx`, 192 MB, MIT) y necesita unos 2 GB de RAM libres.
 
+## Descargar
+
+En [Releases](https://github.com/RicardoMonroy/ajolote/releases) hay una versión para cada sistema, compilada por GitHub Actions ([.github/workflows/build.yml](.github/workflows/build.yml)) al publicar una etiqueta `v*`:
+
+| Archivo | Cómo usarlo |
+|---|---|
+| `…-android-arm64.apk` | Ábrelo en el teléfono y permite instalar apps de esta fuente |
+| `…-linux-x64.tar.gz` | Descomprime y ejecuta `bundle/ajolote` |
+| `…-windows-x64.zip` | Descomprime y ejecuta `ajolote.exe` |
+| `…-macos-arm64.zip` | Descomprime; la primera vez abre `Ajolote.app` con clic derecho → Abrir (no está firmada) |
+
 ## Desarrollo (Linux)
 
 Requiere Flutter 3.47, Rust (rustup) y, en Arch:

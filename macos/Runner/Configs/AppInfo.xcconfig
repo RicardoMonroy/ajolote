@@ -12,3 +12,6 @@ PRODUCT_BUNDLE_IDENTIFIER = dev.rmonroy.ajolote
 
 // The copyright displayed in application information
 PRODUCT_COPYRIGHT = Copyright © 2026 Ricardo Monroy. All rights reserved.
+
+// Apple Silicon only: ONNX Runtime ships no prebuilt for Intel Macs.
+EXCLUDED_ARCHS = x86_64
