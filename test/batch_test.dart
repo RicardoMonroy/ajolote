@@ -3,6 +3,7 @@ import 'dart:ui';
 import 'package:ajolote/model/batch.dart';
 import 'package:ajolote/model/edit.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:path/path.dart' as p;
 
 void main() {
   const a = Size(400, 200), b = Size(800, 400), tall = Size(200, 400);
@@ -50,8 +51,8 @@ void main() {
   });
 
   test('output names never overwrite', () {
-    final taken = {'/o/foto_x.jpg', '/o/foto_x (2).jpg'};
-    expect(batchOutputPath('/o', '/in/foto.png', '_x', 'jpg', taken.contains), '/o/foto_x (3).jpg');
-    expect(batchOutputPath('/o', '/in/otra.png', '', 'webp', taken.contains), '/o/otra.webp');
+    final taken = {p.join('o', 'foto_x.jpg'), p.join('o', 'foto_x (2).jpg')};
+    expect(batchOutputPath('o', p.join('in', 'foto.png'), '_x', 'jpg', taken.contains), p.join('o', 'foto_x (3).jpg'));
+    expect(batchOutputPath('o', p.join('in', 'otra.png'), '', 'webp', taken.contains), p.join('o', 'otra.webp'));
   });
 }
