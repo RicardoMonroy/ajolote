@@ -16,7 +16,7 @@ Hecho con Flutter (interfaz) y Rust (procesamiento de imagen) vía
 | Linux | Principal (Arch) |
 | Android 7+ | Interfaz simplificada, solo 64 bits; probada en Pixel 10 y Lenovo TB-J706F |
 | Windows 10+ | Por probar |
-| macOS 12+ | Por probar, solo Apple Silicon |
+| macOS 13.4+ | Por probar, solo Apple Silicon |
 
 Quitar fondo usa un modelo incluido (`assets/models/birefnet_lite_512.onnx`, 192 MB, MIT) y necesita unos 2 GB de RAM libres.
 

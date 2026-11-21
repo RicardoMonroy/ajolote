@@ -31,7 +31,9 @@ jobs:
         shell: bash
         run: |
           curl -fsSL --retry 3 --create-dirs -o assets/models/birefnet_lite_512.onnx "$MODEL_URL"
-          echo "$MODEL_SHA256  assets/models/birefnet_lite_512.onnx" | shasum -a 256 -c -
+          # sha256sum on Linux/Windows (Git Bash), shasum on macOS.
+          SUM=$(command -v sha256sum || echo "shasum -a 256")
+          echo "$MODEL_SHA256  assets/models/birefnet_lite_512.onnx" | $SUM -c -
 
       - uses: subosito/flutter-action@v2
         with:
