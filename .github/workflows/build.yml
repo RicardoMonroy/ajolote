@@ -50,6 +50,18 @@ jobs:
         if: matrix.target == 'android'
         with: { distribution: temurin, java-version: '17' }
 
+      # Release key from the repo secrets, so every APK has the same signature and installs over the previous one.
+      - name: Llave de firma de Android
+        if: matrix.target == 'android'
+        env:
+          KEYSTORE: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$KEYSTORE" || { echo "::error::Falta el secreto ANDROID_KEYSTORE_BASE64"; exit 1; }
+          echo "$KEYSTORE" | base64 -d > "$RUNNER_TEMP/release.jks"
+          printf 'storePassword=%s\nkeyPassword=%s\nkeyAlias=ajolote\nstoreFile=%s\n' \
+            "$PASSWORD" "$PASSWORD" "$RUNNER_TEMP/release.jks" > android/key.properties
+
       - run: flutter pub get
       - run: flutter test
 
