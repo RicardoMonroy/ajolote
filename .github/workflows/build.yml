@@ -30,8 +30,8 @@ jobs:
       - name: Modelo para quitar fondo
         shell: bash
         run: |
-          curl -fsSL --retry 3 -o assets/models/birefnet_lite_512.onnx "$MODEL_URL"
-          echo "$MODEL_SHA256  assets/models/birefnet_lite_512.onnx" | sha256sum -c -
+          curl -fsSL --retry 3 --create-dirs -o assets/models/birefnet_lite_512.onnx "$MODEL_URL"
+          echo "$MODEL_SHA256  assets/models/birefnet_lite_512.onnx" | shasum -a 256 -c -
 
       - uses: subosito/flutter-action@v2
         with:
