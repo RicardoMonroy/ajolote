@@ -16,7 +16,7 @@ Hecho con Flutter (interfaz) y Rust (procesamiento de imagen) vía
 | Linux | Principal (Arch) |
 | Android 7+ | Interfaz simplificada, solo 64 bits; probada en Pixel 10 y Lenovo TB-J706F |
 | Windows 10+ | Por probar |
-| macOS 13.4+ | Por probar, solo Apple Silicon |
+| macOS 13.4+ | Sin compilación por ahora (ONNX Runtime estático choca al enlazar); solo Apple Silicon |
 
 Quitar fondo usa un modelo incluido (`assets/models/birefnet_lite_512.onnx`, 192 MB, MIT) y necesita unos 2 GB de RAM libres.
 
@@ -29,7 +29,6 @@ En [Releases](https://github.com/RicardoMonroy/ajolote/releases) hay una versió
 | `…-android-arm64.apk` | Ábrelo en el teléfono y permite instalar apps de esta fuente |
 | `…-linux-x64.tar.gz` | Descomprime y ejecuta `bundle/ajolote` |
 | `…-windows-x64.zip` | Descomprime y ejecuta `ajolote.exe` |
-| `…-macos-arm64.zip` | Descomprime; la primera vez abre `Ajolote.app` con clic derecho → Abrir (no está firmada) |
 
 ## Desarrollo (Linux)
 

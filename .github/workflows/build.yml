@@ -21,7 +21,8 @@ jobs:
           - { target: linux, os: ubuntu-24.04 }
           - { target: android, os: ubuntu-24.04 }
           - { target: windows, os: windows-latest }
-          - { target: macos, os: macos-latest }
+          # macOS is left out for now: ONNX Runtime's static macOS libraries hold duplicate objects that
+          # cargokit's -force_load rejects (629 duplicate symbols). Needs ort's load-dynamic on macOS.
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
