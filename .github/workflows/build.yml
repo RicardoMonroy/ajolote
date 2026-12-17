@@ -91,6 +91,8 @@ jobs:
           name: ajolote-${{ matrix.target }}
           path: dist/*
           compression-level: 0
+          # Only needed to hand the files to the release job; the release keeps its own copy.
+          retention-days: 1
 
   release:
     # Publishes whatever platforms built, so one failing platform does not hold back the rest.
