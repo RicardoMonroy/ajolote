@@ -8,12 +8,12 @@ Uso personal; se comparte con amigos, familia y colegas sin fines comerciales.
 - UI: Flutter.
 - Procesamiento: Rust, vía `flutter_rust_bridge` 2.x (`rust/`, API en `rust/src/api/`).
   - `image` (decodificar/codificar), `kamadak-exif` (metadatos).
-  - `jpeg-encoder`, `oxipng`, `webp`, `ravif` (AVIF) para exportar; `ort` 2.0 (ONNX Runtime 1.31, enlazado estático) para quitar fondo.
+  - `jpeg-encoder`, `oxipng`, `webp`, `ravif` (AVIF) para exportar; `ort` 2.0 (ONNX Runtime 1.31, enlazado estático) para quitar fondo; `resvg` para dibujar SVG (stickers y logos) a 2048 px.
   - Pendiente: `libheif-rs` (HEIC, solo entrada).
 - Las funciones Rust trabajan con bytes en memoria, no con rutas: sirven igual para archivos de escritorio y URIs `content://` de Android.
 - Quitar fondo: BiRefNet-lite (MIT) exportado a 512 px (`studioludens/birefnet-lite-512`, 192 MB, en `assets/models/`), 100 % offline. Pico ~1.9 GB de RAM, ~1.5 s en PC, ~18 s la primera vez en una tablet Lenovo TB-J706F (incluye copiar el modelo). La versión de 1024 px usaba 5.5–7 GB y Android la cerraba.
   - Android solo 64 bits (arm64-v8a, x86_64): ONNX Runtime no tiene binario de 32 bits. Se empaqueta `libc++_shared.so` del NDK.
-  - macOS solo Apple Silicon (no hay ONNX Runtime precompilado para Mac Intel).
+  - macOS solo Apple Silicon (no hay ONNX Runtime precompilado para Mac Intel). Hoy no enlaza: las librerías estáticas de ONNX Runtime para Mac traen objetos duplicados y el `-force_load` de cargokit falla (629 símbolos duplicados). Solución probable: `ort` con `load-dynamic` solo en macOS.
 
 ## Identidad
 
@@ -35,12 +35,20 @@ Uso personal; se comparte con amigos, familia y colegas sin fines comerciales.
    - Lotes (Ctrl+B): copia la edición de la foto actual (ajustes, recorte/tamaño, textos y dibujos, quitar fondo) a todas las fotos de la pestaña; formato, calidad, lado largo máximo, peso máximo; guarda en una carpeta sin sobrescribir.
    - Composición (Ctrl+N): lienzo en blanco del tamaño y color elegidos; herramienta Imagen agrega fotos o logos como capas (mover, girar, tamaño con proporción fija, opacidad, orden). La herramienta Imagen también sirve sobre cualquier foto (marca de agua).
 7. **Android simplificado** ✅ — interfaz simple (`simpleUi` en `lib/editor/ui_mode.dart`, activa en Android):
-   - Barra inferior con 6 herramientas con nombre: Recortar, Ajustes (filtros + brillo, contraste, saturación, temperatura), Fondo, Dibujar (flecha, rectángulo, elipse, lápiz, resaltador, paso numerado; color y grosor), Texto, Tamaño (presets de redes).
+   - Barra inferior con 7 herramientas con nombre: Recortar, Ajustes (filtros + brillo, contraste, saturación, temperatura), Fondo, Dibujar (flecha, rectángulo, elipse, lápiz, resaltador, paso numerado; color y grosor), Texto, Stickers (también «Añadir foto»), Tamaño (presets de redes).
    - Barra superior: deshacer, rehacer, editar, abrir, guardar. Tocar la foto oculta las barras.
    - Exportar con un toque: Alta (JPG 92), Normal (JPG 82), Ligera (WebP 72), PNG.
    - Áreas táctiles de 48 px en recorte y capas. Atrás sale del editor y pregunta antes de perder cambios; abrir otra foto también pregunta.
    - Sin pestañas, lotes ni composición.
    - Probado en Pixel 10 (Android 17) y Lenovo TB-J706F: quitar fondo 7 s / 18 s la primera vez.
+
+8. **Identidad, interfaz y stickers** ✅
+   - Ícono, colores y nombre en todas las plataformas; investigación de interfaz en `docs/DISENO.md`.
+   - Escritorio: barra superior agrupada, zoom flotante, panel de edición como tarjeta con riel de herramientas, arrastrar y soltar. Android y Windows: botón Compartir.
+   - 46 stickers SVG propios (`assets/stickers/`, generados por `tool/make_stickers.py`) en la herramienta Imagen (escritorio) y Stickers (Android).
+9. **Publicación** ✅ (parcial)
+   - Repositorio público y releases compiladas por GitHub Actions: Android, Linux y Windows. macOS pendiente (ver Stack).
+   - APK firmado con la llave del proyecto (`android/key.properties` local, secretos en CI).
 
 ## Edición no destructiva
 
