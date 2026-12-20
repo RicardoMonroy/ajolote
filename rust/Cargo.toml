@@ -12,10 +12,17 @@ flutter_rust_bridge = "=2.13.0"
 image = "0.25.10"
 jpeg-encoder = "0.7.1"
 kamadak-exif = "0.6.2"
-ort = "=2.0.0-rc.15"
 oxipng = { version = "10.2.1", default-features = false, features = ["parallel"] }
 resvg = { version = "0.50.0", default-features = false }
 webp = { version = "0.3.1", default-features = false }
+
+# macOS loads ONNX Runtime's dylib from the app bundle: its static libraries hold duplicate
+# objects that cargokit's -force_load rejects. Elsewhere it is linked statically.
+[target.'cfg(not(target_os = "macos"))'.dependencies]
+ort = "=2.0.0-rc.15"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+ort = { version = "=2.0.0-rc.15", features = ["load-dynamic"] }
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

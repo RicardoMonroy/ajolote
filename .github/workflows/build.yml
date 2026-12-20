@@ -11,6 +11,9 @@ env:
   FLUTTER_VERSION: 3.47.8
   MODEL_URL: https://huggingface.co/studioludens/birefnet-lite-512/resolve/main/onnx/model.onnx
   MODEL_SHA256: 1cb0fb360dadd15af77c639085d77a9df67db0c64315560c3de005f676345ac2
+  # macOS loads ONNX Runtime as a dylib (see rust/Cargo.toml); same version ort 2.0.0-rc.15 links elsewhere.
+  ORT_MAC_URL: https://github.com/microsoft/onnxruntime/releases/download/v1.31.0/onnxruntime-osx-arm64-1.31.0.tgz
+  ORT_MAC_SHA256: 1031b36dd3bdaa8d976a6130d9cf2a05e9be320b93ae804f8427b91dc3432afc
 
 jobs:
   build:
@@ -21,8 +24,7 @@ jobs:
           - { target: linux, os: ubuntu-24.04 }
           - { target: android, os: ubuntu-24.04 }
           - { target: windows, os: windows-latest }
-          # macOS is left out for now: ONNX Runtime's static macOS libraries hold duplicate objects that
-          # cargokit's -force_load rejects (629 duplicate symbols). Needs ort's load-dynamic on macOS.
+          - { target: macos, os: macos-latest }
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -73,6 +75,19 @@ jobs:
             *) flutter build ${{ matrix.target }} --release ;;
           esac
 
+      # The Rust code loads Contents/Frameworks/libonnxruntime.dylib; the app is re-signed ad hoc after adding it.
+      - name: ONNX Runtime en la app de macOS
+        if: matrix.target == 'macos'
+        run: |
+          curl -fsSL --retry 3 -o "$RUNNER_TEMP/ort.tgz" "$ORT_MAC_URL"
+          echo "$ORT_MAC_SHA256  $RUNNER_TEMP/ort.tgz" | shasum -a 256 -c -
+          tar -xzf "$RUNNER_TEMP/ort.tgz" -C "$RUNNER_TEMP"
+          APP=$(ls -d build/macos/Build/Products/Release/*.app)
+          mkdir -p "$APP/Contents/Frameworks"
+          cp -L "$RUNNER_TEMP"/onnxruntime-osx-arm64-*/lib/libonnxruntime.dylib "$APP/Contents/Frameworks/"
+          codesign --force --deep --sign - "$APP"
+          codesign --verify --deep --strict "$APP"
+
       - name: Empaquetar
         shell: bash
         run: |
@@ -82,7 +97,7 @@ jobs:
             linux) tar -czf dist/ajolote-$V-linux-x64.tar.gz -C build/linux/x64/release bundle ;;
             android) cp build/app/outputs/flutter-apk/app-release.apk dist/ajolote-$V-android-arm64.apk ;;
             windows) (cd build/windows/x64/runner/Release && 7z a -tzip ../../../../../dist/ajolote-$V-windows-x64.zip .) ;;
-            macos) ditto -c -k --keepParent build/macos/Build/Products/Release/Ajolote.app dist/ajolote-$V-macos-arm64.zip ;;
+            macos) ditto -c -k --keepParent build/macos/Build/Products/Release/*.app dist/ajolote-$V-macos-arm64.zip ;;
           esac
           ls -la dist
 

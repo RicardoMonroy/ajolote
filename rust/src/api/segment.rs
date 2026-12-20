@@ -28,7 +28,7 @@ pub fn segment_load(model_path: String) -> Result<()> {
     if slot.as_ref().is_some_and(|m| m.path == model_path) {
         return Ok(());
     }
-    let env = ort::init().with_name("ajolote").build()?;
+    let env = ort_init()?.with_name("ajolote").build()?;
     let threads = std::thread::available_parallelism().map(|n| n.get()).unwrap_or(4);
     let session = Session::builder(&env)?
         .with_intra_threads(threads)
@@ -47,6 +47,19 @@ pub fn segment_load(model_path: String) -> Result<()> {
         .context("el modelo no tiene un tamaño de entrada fijo")? as u32;
     *slot = Some(Model { path: model_path, side, session, _env: env });
     Ok(())
+}
+
+#[cfg(not(target_os = "macos"))]
+fn ort_init() -> Result<ort::environment::EnvironmentBuilder> {
+    Ok(ort::init())
+}
+
+/// The app bundle carries libonnxruntime.dylib in Contents/Frameworks (copied by CI).
+#[cfg(target_os = "macos")]
+fn ort_init() -> Result<ort::environment::EnvironmentBuilder> {
+    let exe = std::env::current_exe()?;
+    let lib = exe.parent().context("ruta de la app")?.join("../Frameworks/libonnxruntime.dylib");
+    ort::init_from(&lib).map_err(|e| anyhow!("no se pudo cargar {}: {e}", lib.display()))
 }
 
 /// Foreground probability (0 = background, 255 = subject) for each pixel of the RGBA image,
