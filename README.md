@@ -43,7 +43,7 @@ Cada versión está en [Releases](https://github.com/RicardoMonroy/ajolote/relea
 | Android 7+ (64 bits) | `ajolote-<versión>-android-arm64.apk` | ✅ Probado en Pixel 10 y Lenovo TB-J706F; instalado en Galaxy S23 |
 | Linux x64 | `ajolote-<versión>-linux-x64.tar.gz` | ✅ Probado en Arch (Omarchy) |
 | Windows 10+ x64 | `ajolote-<versión>-windows-x64.zip` | ⚠️ Se compila, todavía sin probar en un equipo |
-| macOS 13.4+ (Apple Silicon) | — | ❌ Sin compilación: ONNX Runtime estático falla al enlazar en Mac |
+| macOS 13.4+ (Apple Silicon) | `ajolote-<versión>-macos-arm64.zip` | ⚠️ Se compila, todavía sin probar en un equipo |
 
 Quitar fondo necesita unos 2 GB de RAM libres. Las descargas pesan entre 180 y 260 MB porque incluyen el modelo (192 MB).
 
@@ -90,6 +90,15 @@ Requiere GTK 3 (viene en casi todos los escritorios).
 2. Ejecuta `ajolote.exe`. La app no está firmada: si Windows SmartScreen la bloquea, elige «Más información» → «Ejecutar de todas formas».
 
 Si falta `MSVCP140.dll` o `VCRUNTIME140.dll`, instala el [Visual C++ Redistributable](https://aka.ms/vs/17/release/vc_redist.x64.exe).
+
+### macOS
+
+1. Descomprime el `.zip` y mueve `Ajolote.app` a Aplicaciones.
+2. La app no está notarizada por Apple: la primera vez, clic derecho → «Abrir» → «Abrir». Si macOS dice que está dañada, quita la cuarentena:
+
+```bash
+xattr -dr com.apple.quarantine /Applications/Ajolote.app
+```
 
 ## Atajos de teclado (escritorio)
 

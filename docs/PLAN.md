@@ -13,7 +13,7 @@ Uso personal; se comparte con amigos, familia y colegas sin fines comerciales.
 - Las funciones Rust trabajan con bytes en memoria, no con rutas: sirven igual para archivos de escritorio y URIs `content://` de Android.
 - Quitar fondo: BiRefNet-lite (MIT) exportado a 512 px (`studioludens/birefnet-lite-512`, 192 MB, en `assets/models/`), 100 % offline. Pico ~1.9 GB de RAM, ~1.5 s en PC, ~18 s la primera vez en una tablet Lenovo TB-J706F (incluye copiar el modelo). La versión de 1024 px usaba 5.5–7 GB y Android la cerraba.
   - Android solo 64 bits (arm64-v8a, x86_64): ONNX Runtime no tiene binario de 32 bits. Se empaqueta `libc++_shared.so` del NDK.
-  - macOS solo Apple Silicon (no hay ONNX Runtime precompilado para Mac Intel). Hoy no enlaza: las librerías estáticas de ONNX Runtime para Mac traen objetos duplicados y el `-force_load` de cargokit falla (629 símbolos duplicados). Solución probable: `ort` con `load-dynamic` solo en macOS.
+  - macOS solo Apple Silicon (no hay ONNX Runtime precompilado para Mac Intel). Las librerías estáticas de ONNX Runtime para Mac traen objetos duplicados que el `-force_load` de cargokit rechaza, así que en macOS `ort` usa `load-dynamic`: CI copia `libonnxruntime.dylib` 1.31.0 (build oficial de Microsoft) a `Contents/Frameworks` y firma la app ad hoc.
 
 ## Identidad
 
@@ -47,7 +47,7 @@ Uso personal; se comparte con amigos, familia y colegas sin fines comerciales.
    - Escritorio: barra superior agrupada, zoom flotante, panel de edición como tarjeta con riel de herramientas, arrastrar y soltar. Android y Windows: botón Compartir.
    - 46 stickers SVG propios (`assets/stickers/`, generados por `tool/make_stickers.py`) en la herramienta Imagen (escritorio) y Stickers (Android).
 9. **Publicación** ✅ (parcial)
-   - Repositorio público y releases compiladas por GitHub Actions: Android, Linux y Windows. macOS pendiente (ver Stack).
+   - Repositorio público y releases compiladas por GitHub Actions: Android, Linux, Windows y macOS (Apple Silicon, sin notarizar).
    - APK firmado con la llave del proyecto (`android/key.properties` local, secretos en CI).
 
 ## Edición no destructiva
